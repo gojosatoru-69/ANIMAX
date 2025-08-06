@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8" />
+  <title>ANIMAX - Anime Landing Page</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;600&display=swap');
+
+    /* Reset & global styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #1f4037 100%);
+      color: #eee;
+      font-family: 'Poppins', sans-serif;
+      overflow-x: hidden;
+      transition: background-color 0.4s ease, color 0.4s ease;
+      position: relative;
+      line-height: 1.5;
+    }
+    body.dark-mode {
+      background: #121212;
+      color: #ccc;
+    }
+
+    /* Particle canvas behind content */
+    #particle-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+    }
+
+    h1 {
+      text-align: center;
+      margin: 40px 0 20px;
+      font-weight: 600;
+      font-size: 3rem;
+      text-shadow: 1px 1px 8px rgba(0,0,0,0.8);
+      user-select: none;
+    }
+
+    /* Dark mode toggle button */
+    #dark-toggle {
+      position: fixed;
+      top: 15px;
+      right: 20px;
+      background: #f39c12;
+      border: none;
+      padding: 8px 15px;
+      font-weight: 600;
+      color: #222;
+      border-radius: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgb(243 156 18 / 0.8);
+      transition: background-color 0.3s;
+      z-index: 1001;
+      user-select: none;
+    }
+    #dark-toggle:hover {
+      background: #e67e22;
+    }
+
+    /* Search bar container */
+    .search-container {
+      max-width: 420px;
+      margin: 0 auto 48px;
+      display: flex;
+      gap: 14px;
+      padding: 0 10px;
+    }
+
+    #search {
+      flex-grow: 1;
+      padding: 14px 18px;
+      font-size: 1.05rem;
+      border-radius: 30px;
+      border: none;
+      box-shadow: 0 0 6px rgba(16, 49, 107, 0.7);
+      outline: none;
+      transition: box-shadow 0.3s;
+      user-select: text;
+    }
+    #search:hover, #search:focus {
+      box-shadow: 0 0 14px #f39c12;
+    }
+
+    #search-btn {
+      background-color: #f39c12;
+      border: none;
+      border-radius: 30px;
+      padding: 14px 32px;
+      color: #222;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 5px 14px rgba(243,156,18,0.9);
+      transition: background-color 0.3s;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    #search-btn:hover {
+      background-color: #e67e22;
+    }
+
+    /* Anime cards grid */
+    #anime-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px,1fr));
+      gap: 26px;
+      padding: 0 20px 60px;
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    /* Anime card style */
+    .anime-card {
+      cursor: pointer;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 3px 18px rgba(0,0,0,0.65);
+      background-color: rgba(255 255 255 / 0.11);
+      transform-style: preserve-3d;
+      transition: transform 0.38s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      color: #f0f0f0;
+      position: relative;
+      user-select: none;
+    }
+    .anime-card:hover {
+      transform: translateY(-12px) scale(1.07) rotateX(5deg);
+      box-shadow: 0 18px 46px rgba(243,156,18,0.95);
+      z-index: 11;
+    }
+    .anime-card img {
+      width: 100%;
+      height: 280px;
+      object-fit: cover;
+      transition: transform 0.38s ease;
+      border-bottom: 1px solid rgba(255 255 255 / 0.15);
+      filter: drop-shadow(0 1px 4px rgba(0,0,0,0.5));
+    }
+    .anime-card:hover img {
+      transform: scale(1.12);
+    }
+    .anime-card h3 {
+      font-size: 1.3rem;
+      margin: 14px 14px 6px;
+      flex-grow: 1;
+      text-shadow: 1px 1px 3px rgba(0,0,0,0.84);
+    }
+    .anime-card p {
+      margin: 0 14px 18px;
+      font-size: 0.92rem;
+      color: #e3d3a7;
+      font-weight: 700;
+      text-shadow: 0 0 3px rgba(0,0,0,0.7);
+    }
+
+    /* Anime details container */
+    #anime-details {
+      background-color: rgba(0, 0, 0, 0.82);
+      max-width: 900px;
+      margin: 0 auto 60px;
+      border-radius: 24px;
+      padding: 28px 36px;
+      box-shadow: 0 18px 32px rgba(243 156 18 / 0.95);
+      color: #eee;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.55s cubic-bezier(0.4, 0, 0.2, 1), transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+      user-select: text;
+    }
+    #anime-details.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #anime-details h2 {
+      margin-top: 0;
+      font-weight: 700;
+      margin-bottom: 18px;
+      text-shadow: 1px 1px 5px #000;
+      font-size: 2.4rem;
+      user-select: text;
+    }
+
+    #anime-details img {
+      float: left;
+      max-width: 330px;
+      width: 100%;
+      height: auto;
+      margin-right: 28px;
+      border-radius: 18px;
+      box-shadow: 0 7px 28px rgba(0,0,0,0.68);
+      filter: drop-shadow(0 2px 7px rgba(0,0,0,0.8));
+      transition: transform 0.42s ease;
+      user-select: none;
+    }
+    #anime-details img:hover {
+      transform: scale(1.07);
+    }
+
+    #anime-details p {
+      font-size: 1.12rem;
+      line-height: 1.65;
+      margin-bottom: 18px;
+      color: #dcdcdc;
+      user-select: text;
+    }
+
+    #anime-details p strong {
+      color: #f3c23a;
+      text-shadow: 0 0 6px #f39c12;
+      user-select: text;
+    }
+
+    #anime-details a {
+      color: #f3c23a;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: inset 0 -3px 0 #f3c23a;
+      transition: box-shadow 0.3s;
+      user-select: text;
+    }
+    #anime-details a:hover {
+      box-shadow: inset 0 -7px 0 #f3c23a;
+    }
+
+    #anime-details::after {
+      content: "";
+      display: block;
+      clear: both;
+    }
+
+    /* Responsive styles */
+    @media (max-width: 768px) {
+      #anime-details img {
+        float: none;
+        margin: auto 0 26px auto;
+        display: block;
+      }
+      #anime-list {
+        padding: 0 12px 60px;
+        grid-template-columns: repeat(auto-fill, minmax(150px,1fr));
+        gap: 18px;
+      }
+      .anime-card img {
+        height: 210px;
+      }
+      #dark-toggle {
+        top: 10px;
+        right: 14px;
+        padding: 6px 12px;
+        font-size: 0.9rem;
+      }
+      h1 {
+        font-size: 2.4rem;
+        margin-bottom: 28px;
+      }
+    }
+
+    /* Loading spinner animation */
+    .spinner {
+      border: 5px solid rgba(255,255,255,0.15);
+      border-top: 5px solid #f39c12;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      animation: spin 1s linear infinite;
+      margin: 60px auto;
+      will-change: transform;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg);}
+      100% { transform: rotate(360deg);}
+    }
+
+    /* Back to top button */
+    #backToTop {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background-color: #f39c12cc;
+      border: none;
+      padding: 13px 22px;
+      border-radius: 56px;
+      box-shadow: 0 4px 13px rgba(0,0,0,0.6);
+      cursor: pointer;
+      color: #222;
+      font-weight: 700;
+      font-size: 1.3rem;
+      opacity: 0;
+      transform: translateY(80px);
+      transition: opacity 0.3s, transform 0.3s;
+      z-index: 9999;
+      user-select: none;
+    }
+    #backToTop.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    #backToTop:hover {
+      background-color: #e67e2266;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particle-canvas"></canvas>
+
+  <button id="dark-toggle" title="Toggle Dark Mode" aria-pressed="false">🌙 Dark Mode</button>
+
+  <h1>ANIMAX</h1>
+
+  <div class="search-container">
+    <input type="text" id="search" placeholder="Search anime..." autocomplete="off" aria-label="Search anime" />
+    <button id="search-btn" aria-label="Search Button">Search</button>
+  </div>
+
+  <div id="anime-list" aria-live="polite" aria-label="Anime list"></div>
+
+  <div id="anime-details" aria-live="polite"></div>
+
+  <button id="backToTop" title="Back to top" aria-label="Back to top">↑</button>
+
+  <script>
+    const API_URL = 'https://kitsu.io/api/edge';
+
+    const animeListEl = document.getElementById('anime-list');
+    const animeDetailsEl = document.getElementById('anime-details');
+    const searchInput = document.getElementById('search');
+    const searchBtn = document.getElementById('search-btn');
+    const darkToggleBtn = document.getElementById('dark-toggle');
+    const backToTopBtn = document.getElementById('backToTop');
+
+    // Particle background setup
+    const canvas = document.getElementById('particle-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let w, h;
+
+    function resizeCanvas() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    class Particle {
+      constructor() {
+        this.x = Math.random() * w;
+        this.y = Math.random() * h;
+        this.vx = (Math.random() - 0.5) * 0.6;
+        this.vy = (Math.random() - 0.5) * 0.6;
+        this.radius = Math.random() * 2 + 0.8;
+        this.alpha = Math.random() * 0.45 + 0.25;
+      }
+      move() {
+        this.x += this.vx;
+        this.y += this.vy;
+        if (this.x < 0 || this.x > w) this.vx *= -1;
+        if (this.y < 0 || this.y > h) this.vy *= -1;
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(243, 156, 18, ${this.alpha})`;
+        ctx.fill();
+      }
+    }
+
+    function initParticles() {
+      particles = [];
+      for (let i = 0; i < 160; i++) {
+        particles.push(new Particle());
+      }
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, w, h);
+      particles.forEach(p => {
+        p.move();
+        p.draw();
+      });
+      requestAnimationFrame(animateParticles);
+    }
+
+    resizeCanvas();
+    initParticles();
+    animateParticles();
+
+    // Dark mode toggle
+    darkToggleBtn.addEventListener('click', () => {
+      document.body.classList.toggle('dark-mode');
+      const isDark = document.body.classList.contains('dark-mode');
+      darkToggleBtn.textContent = isDark ? '☀️ Light Mode' : '🌙 Dark Mode';
+      darkToggleBtn.setAttribute('aria-pressed', isDark);
+      localStorage.setItem('animeDarkMode', isDark);
+    });
+
+    // Load saved theme preference
+    if (localStorage.getItem('animeDarkMode') === 'true') {
+      document.body.classList.add('dark-mode');
+      darkToggleBtn.textContent = '☀️ Light Mode';
+      darkToggleBtn.setAttribute('aria-pressed', 'true');
+    }
+
+    // Back to top button behavior
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 240) {
+        backToTopBtn.classList.add('show');
+      } else {
+        backToTopBtn.classList.remove('show');
+      }
+    });
+    backToTopBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      searchInput.focus();
+    });
+
+    // Debounce helper
+    function debounce(func, delay) {
+      let timeout;
+      return function (...args) {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(this, args), delay);
+      };
+    }
+
+    // Show loading spinner in container
+    function showLoading(container) {
+      container.innerHTML = `<div class="spinner" role="status" aria-live="polite" aria-label="Loading"></div>`;
+    }
+
+    // Display list of anime cards from Kitsu data
+    function displayAnimeListKitsu(animes) {
+      if (!animes.length) {
+        animeListEl.innerHTML = '<p style="color:#ffcccb; text-align:center;">No results found.</p>';
+        animeDetailsEl.innerHTML = '';
+        animeDetailsEl.classList.remove('visible');
+        return;
+      }
+      animeListEl.innerHTML = '';
+      animeDetailsEl.innerHTML = '';
+      animeDetailsEl.classList.remove('visible');
+
+      animes.forEach(anime => {
+        const attr = anime.attributes;
+        const card = document.createElement('div');
+        card.className = 'anime-card';
+        card.tabIndex = 0;
+        card.setAttribute('aria-label', `View details for ${attr.canonicalTitle}`);
+
+        card.innerHTML = `
+          <img loading="lazy" src="${attr.posterImage?.medium || ''}" alt="${attr.canonicalTitle} poster" />
+          <h3>${attr.canonicalTitle}</h3>
+          <p>${attr.showType} | Episodes: ${attr.episodeCount ?? "N/A"}</p>
+        `;
+        card.onclick = () => showAnimeDetailsKitsu(anime.id);
+        card.onkeyup = e => { if (e.key === "Enter" || e.key === " ") showAnimeDetailsKitsu(anime.id); };
+        animeListEl.appendChild(card);
+      });
+
+      animeListEl.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Fetch and show detailed anime info from Kitsu API
+    async function showAnimeDetailsKitsu(id) {
+      animeDetailsEl.classList.remove('visible');
+      showLoading(animeDetailsEl);
+
+      try {
+        const res = await fetch(`${API_URL}/anime/${id}`);
+        if (!res.ok) throw new Error("Failed to fetch anime details");
+        const data = await res.json();
+        const anime = data.data.attributes;
+
+        const trailerLink = anime.youtubeVideoId ? 
+          `<p><strong>Trailer:</strong> <a href="https://www.youtube.com/watch?v=${anime.youtubeVideoId}" target="_blank" rel="noopener noreferrer" aria-label="Watch trailer on YouTube">Watch on YouTube ▶</a></p>`
+          : '';
+
+        const details = `
+          <h2>${anime.canonicalTitle} ${anime.abbreviatedTitle ? `(${anime.abbreviatedTitle})` : ''}</h2>
+          <img src="${anime.posterImage?.large || anime.posterImage?.medium || ''}" alt="${anime.canonicalTitle} poster" />
+          <p><strong>Type:</strong> ${anime.showType}</p>
+          <p><strong>Episodes:</strong> ${anime.episodeCount ?? "N/A"}</p>
+          <p><strong>Average Rating:</strong> ${anime.averageRating ?? "N/A"}</p>
+          <p><strong>Synopsis:</strong> ${anime.synopsis ?? "No synopsis available."}</p>
+          <p><strong>Status:</strong> ${anime.status}</p>
+          <p><strong>Start Date:</strong> ${anime.startDate || 'N/A'}</p>
+          <p><strong>End Date:</strong> ${anime.endDate ?? 'Ongoing'}</p>
+          <p><strong>Rating Rank:</strong> ${anime.ratingRank ?? "N/A"}</p>
+          <p><strong>Popularity Rank:</strong> ${anime.popularityRank ?? "N/A"}</p>
+          ${trailerLink}
+        `;
+        animeDetailsEl.innerHTML = details;
+        animeDetailsEl.classList.add('visible');
+        animeDetailsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (err) {
+        console.error(err);
+        animeDetailsEl.innerHTML = '<p>Failed to load anime details. Please try again later.</p>';
+        animeDetailsEl.classList.add('visible');
+      }
+    }
+
+    // Load trending anime (limited to 12)
+    async function loadTrendingAnime() {
+      showLoading(animeListEl);
+      try {
+        const res = await fetch(`${API_URL}/trending/anime?page[limit]=12`);
+        if (!res.ok) throw new Error("Failed to load trending anime");
+        const data = await res.json();
+        displayAnimeListKitsu(data.data);
+      } catch (err) {
+        console.error(err);
+        animeListEl.innerHTML = '<p>Failed to load trending anime. Please refresh the page.</p>';
+      }
+    }
+
+    // Search anime with debounce
+    const debouncedSearch = debounce(() => {
+      searchBtn.click();
+    }, 650);
+
+    searchInput.addEventListener('input', debouncedSearch);
+
+    searchBtn.addEventListener('click', () => {
+      const query = searchInput.value.trim();
+      if (!query) {
+        alert("Please enter an anime name to search.");
+        return;
+      }
+      searchAnime(query);
+    });
+
+    // Perform search query
+    async function searchAnime(query) {
+      showLoading(animeListEl);
+      try {
+        const res = await fetch(`${API_URL}/anime?filter[text]=${encodeURIComponent(query)}&page[limit]=20`);
+        if (!res.ok) throw new Error("Search API error");
+        const data = await res.json();
+        if (!data.data.length) {
+          animeListEl.innerHTML = '<p style="color:#ffcccb; text-align:center;">No results found.</p>';
+          animeDetailsEl.innerHTML = '';
+          animeDetailsEl.classList.remove('visible');
+          return;
+        }
+        displayAnimeListKitsu(data.data);
+      } catch (err) {
+        console.error(err);
+        alert("Failed to fetch anime data. Please try again later.");
+        animeListEl.innerHTML = '';
+      }
+    }
+
+    // Initialize page with trending anime
+    loadTrendingAnime();
+
+  </script>
+</body>
+</html>
